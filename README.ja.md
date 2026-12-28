@@ -4,21 +4,22 @@
 
 [English](README.md)
 
-ネットワーク観測、デジタルフォレンジック、画像プライバシー、OS内部解析、ローカルAI分析を題材に、セキュリティ技術を研究・実装しています。観測可能な事実、再現できる実験、明示したセキュリティ上の制約を重視しています。
+ネットワーク観測、デジタルフォレンジック、画像プライバシー、OS内部解析、Web認証・認可、ローカルAI分析を題材に、セキュリティ技術を研究・実装しています。観測可能な事実、再現できる実験、明示したセキュリティ上の制約を重視しています。
 
 > 個人の研究・学習プロジェクトであり、本番用として認証された製品ではありません。テスト結果は各リポジトリに記録された開発時の結果で、第三者監査ではありません。
 
 ## 主要プロジェクト
 
-| プロジェクト | 研究・開発領域 | 状態（2026-12-27） |
+| プロジェクト | 研究・開発領域 | 状態（2026-12-28） |
 |---|---|---|
-| [JUN AI Security Box](https://github.com/junya17/jun-security-box) | ネットワーク監視・署名・AI | v0.3.0 RC |
+| [JUN AI Security Box](https://github.com/junya17/jun-security-box) | ネットワーク監視・署名・AI | [v0.3.0 リリース](https://github.com/junya17/jun-security-box/releases/tag/v0.3.0) |
 | [JUN Image Inspector](https://github.com/junya17/jun-image-inspector) | 画像プライバシー・来歴検証 | v1.1.0 |
-| [JUN Memory Lab](https://github.com/junya17/jun-memory-lab) | ARM64・仮想メモリ・プロセス解析 | main v0.2、[v0.3 PR #1](https://github.com/junya17/jun-memory-lab/pull/1) レビュー中 |
+| [JUN Memory Lab](https://github.com/junya17/jun-memory-lab) | ARM64・仮想メモリ・プロセス解析 | main v0.4.1（README記載） |
 | [JUN WiFi Lab](https://github.com/junya17/jun-wifi-lab) | 無線ネットワーク観測 | v0.5.0 |
 | [JUN RAW Forensics](https://github.com/junya17/jun-raw-forensics) | RAW画像フォレンジック | v0.1.0 |
+| [JUN Auth Lab](https://github.com/junya17/jun-auth-lab) | 認証・認可・Webセキュリティ | main v0.1.0（README記載） |
 
-状態・バージョンは参照日時点のREADME・PRを根拠に掲載し、タグ付き正式リリースや商用導入とは区別しています。
+状態・バージョンは参照日時点の公開リリースまたはREADMEを根拠に掲載し、mainのバージョン表記とタグ付きリリース、商用導入を区別しています。
 
 ## 1. JUN AI Security Box
 
@@ -44,15 +45,22 @@
 
 ## 3. JUN Memory Lab
 
-[ソース](https://github.com/junya17/jun-memory-lab) · [v0.3レビューPR](https://github.com/junya17/jun-memory-lab/pull/1)
+[ソース](https://github.com/junya17/jun-memory-lab) · [macOS実機研究レポート（2026-12-27）](https://github.com/junya17/jun-memory-lab/blob/main/docs/rss-growth-experiment.md)
 
 - **目的：** ARM64、仮想メモリ、プロセス分離、防御機構をシミュレーションとmacOSの読み取り専用実測につなげる。
-- **技術：** JavaScript ES Modules、HTML/CSS、シェル、Node.jsテスト、vm_stat/sysctl/memory_pressure、v0.3のvmmap。
-- **main v0.2：** 命令実行、MMU/TLB、ページ権限、スタック・ヒープ、NX/ASLR/PAC概念モデル、集約メモリ統計とスナップショット比較。
-- **開発中v0.3：** PID別RSS/VSZ、時系列、明示的な履歴入出力、プロセス識別・再起動・欠測を考慮した増加傾向の検出、アドレス・ファイルパスを表示しないvmmap領域と権限集約。
-- **価値：** 権限境界の理解と、測定値に基づくプロセス調査の基礎。
-- **検証：** v0.2のARM64 Macでの収集・インポート確認はREADME記載。v0.3 PRはNode/シェル検証と合成データのブラウザ動作確認を記録している。
-- **改善余地：** v0.3は参照日時点で未マージ。macOS実機のプロセス収集・vmmap挙動は未検証。メモリ増加だけではリークや攻撃を断定できない。実機と権限制約を検証してからマージする。
+- **技術：** JavaScript ES Modules、HTML/CSS、Python、SQLite、シェル、Node.jsテスト、vm_stat/sysctl/memory_pressure、vmmap。
+- **機能：** 命令実行、MMU/TLB、ページ権限、スタック・ヒープ、NX/ASLR/PAC概念モデル、集約メモリ統計とスナップショット比較。PID別RSS/VSZ、プロセス識別・再起動・欠測を考慮した時系列と増加判定。
+- **ローカル監視：** 明示的な開始操作で5秒間隔の収集、ローカルSQLiteの有界履歴、アプリ内通知。手動vmmap解析は現在権限と最大権限を区別し、表示結果から生のアドレス・パスを除外する。
+- **価値：** OSの権限境界を理解し、測定値と仮説に基づいてプロセスを調査する。
+
+**実験結果（v0.4.1、2026年12月27日）：**
+
+| 実験 | 記録された観察結果 |
+|---|---|
+| 制御されたメモリ増加 | Pythonで32 MiB×6回、最大192 MiBの追加データを保持。開発者のMacで1回、RSSの継続増加通知（+129.2 MiB）を確認。 |
+| 手動収集・vmmap取り込み | 別の実機1回の観察で12スナップショットを取り込み、13,294領域行を認識。領域種別と現在／最大権限の集計表示を確認。 |
+
+**改善余地：** 実機画面による観察であり、生データとの独立照合は未実施。RSS通知値は観測区間の変化で、最大値・総確保量ではない。vmmapの領域行数は物理ページ数ではない。リーク・攻撃検知精度を証明したものではない。正常系を含む反復実験、権限制約、パーサー精度・他環境での再現性を検証する。
 
 ## 4. JUN WiFi Lab
 
@@ -76,6 +84,17 @@
 - **検証：** READMEに71件の自動テストと成功バッジを記載。
 - **改善余地：** 真正・改変・AI生成の自動分類器ではない。統計的異常は改変の証明にならない。カメラ別参照データ、科学的な評価、不明なRAWを扱うデコーダの隔離を進める。
 
+## 6. JUN Auth Lab
+
+[ソース](https://github.com/junya17/jun-auth-lab) · [テスト報告（2026-12-27）](https://github.com/junya17/jun-auth-lab/blob/main/TEST_REPORT.md)
+
+- **目的：** 架空アカウントだけを使ったローカル実験で、認証（誰か）と認可（何を許可するか）の境界を理解する。
+- **技術：** Python、FastAPI、Argon2id、HMAC-SHA-256、PyJWT、cryptography（ECDSA P-256）、JavaScript、unittest。
+- **機能：** ランダムソルト付きパスワードハッシュ、HMAC、JWTの署名・期限・issuer/audience検証。HttpOnly/SameSite Cookie、セッション失効・ログアウト、独立した更新トークンのローテーション・再利用検出モデル。所有者チェック（BOLA対策）、CSRFのHost/Origin/トークン検証、Origin/CORS、textContentとCSPによるXSS防御。公開鍵チャレンジの一度限りの利用・再送拒否、任意のWebAuthn実験（実機未検証）。
+- **価値：** ログイン済みでも他人のデータは取得できない、という権限境界をHTTP応答で観察できる。
+- **検証：** Linux/Python 3.12.16でunittest 42件成功、JavaScript構文確認、実ループバックHTTP APIのセッション・認可・CSRF・ログアウト等をテスト済み（プロジェクト報告）。架空ユーザーの自分の情報は200、他人の情報は403、ログアウト後は401となる例を文書化。
+- **改善余地：** 独立した実験群であり、本番用の統合認証基盤ではない。macOS実機ブラウザ、WebAuthn/Touch ID・パスキー登録と認証、依存関係の脆弱性監査・第三者レビューは未検証。OAuth/OIDCは未実装。
+
 ## 画像メタデータのプライバシー研究
 
 Lightroomで異なる経路から書き出した画像のメタデータログを比較した探索的研究では、EXIFの一部撮影情報がなくても、XMP/IPTCに情報が残るケースを観察しました。C2PA関連情報は片方のログにはあり、もう片方では出力に見当たりませんでした。
@@ -97,16 +116,19 @@ EXIFだけでなくXMP、IPTC、埋め込みサムネイル、文書IDなども�
 | 領域 | 作品・技術 |
 |---|---|
 | バックエンド | Python、FastAPI、REST API、SQLite |
-| 暗号・信頼境界 | Ed25519、SHA-256、公開鍵フィンガープリント、C2PA |
+| 暗号・信頼境界 | Ed25519、SHA-256、公開鍵フィンガープリント、C2PA、Argon2id、HMAC、ECDSA |
+| Web認証・認可 | Auth Lab：Cookie・セッション、JWT検証、所有者チェック、CSRF/XSS防御 |
 | セキュリティ観測 | ARP、RSSI/SNR、イベント永続化、時系列・異常検知 |
-| OS・低レイヤ | ARM64、MMU/TLB、メモリ権限、C/libproc |
+| OS・低レイヤ | ARM64、MMU/TLB、RSS時系列、vmmap権限、C/libproc |
+| 実験・観測 | macOSでの制御されたメモリ増加、RSS変化の観察、別個のvmmap取り込み確認、Auth LabのローカルHTTPテスト |
 | フォレンジック | JPEG構造・メタデータ、RAW統計、原本保全 |
 | AI開発 | ローカルLLMとルールベース判定の分離 |
 | 開発・検証 | Git/GitHub、PR、Docker、CI、自動テスト、再現手順 |
 
 ## 今後のロードマップ
 
-- Memory Lab v0.3のmacOS実機検証・権限制限の確認・PRレビュー。
+- Memory Labの実機RSS実験を正常系と比較して反復し、vmmap集計値・権限を元出力と独立照合する。
+- Auth LabのmacOS実機ブラウザ・任意のWebAuthn検証、依存関係監査。
 - Security Boxのデモ再現性、イベント相関、保管期間、誤検知評価。
 - Image Inspectorの異常入力・来歴検証、匿名化した研究サンプルの追加。
 - WiFi Labの測定条件付きデータとRAW Forensicsの参照データ・対照実験の充実。
@@ -116,6 +138,6 @@ EXIFだけでなくXMP、IPTC、埋め込みサムネイル、文書IDなども�
 
 監視は所有または許可されたシステム・ネットワークに限定します。公開するログ・レポートに秘密情報や識別可能なネットワーク情報・非公開画像を載せないでください。
 
-本番導入、第三者監査、実際の攻撃阻止、脆弱性報告、商用利用者数などを実績として主張していません。各アプリの検証内容・制約はリンク先を参照してください。2026年12月27日時点の公開資料に基づくポートフォリオです。
+本番導入、第三者監査、実際の攻撃阻止、脆弱性報告、商用利用者数などを実績として主張していません。各アプリの検証内容・制約はリンク先を参照してください。2026年12月28日時点の公開資料に基づくポートフォリオです。
 
 [GitHub Profile](https://github.com/junya17)
